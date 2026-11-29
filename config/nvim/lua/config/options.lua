@@ -12,6 +12,7 @@ vim.o.number = true
 vim.o.relativenumber = true
 vim.o.mouse = "a" -- Allow mouse navigation and split resizing.
 vim.o.showmode = false -- The statusline already shows the current mode.
+vim.o.laststatus = 3 -- Use one statusline for all splits.
 vim.o.cursorline = true -- Highlight the cursor's line.
 vim.o.scrolloff = 10 -- Keep context above and below the cursor.
 vim.o.signcolumn = "yes" -- Reserve space so diagnostics do not shift the text.

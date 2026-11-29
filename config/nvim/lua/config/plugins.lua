@@ -89,20 +89,19 @@ require("catppuccin").setup { flavour = "mocha", transparent_background = true, 
 require("rose-pine").setup { variant = "moon", styles = { transparency = true } }
 require("base46").setup {
   transparency = true,
-  -- Fix for mini statusline and tabline
+  -- Derive quiet UI tones from the editor's text/background, not syntax accents.
   hl_override = {
-    -- MiniStatuslineModeNormal = { fg = "black", bg = "blue", bold = true },
-    -- MiniStatuslineModeInsert = { fg = "black", bg = "green", bold = true },
-    -- MiniStatuslineModeVisual = { fg = "black", bg = "purple", bold = true },
-    -- MiniStatuslineModeReplace = { fg = "black", bg = "red", bold = true },
-    -- MiniStatuslineModeCommand = { fg = "black", bg = "yellow", bold = true },
-    -- MiniStatuslineModeOther = { fg = "black", bg = "teal", bold = true },
-    -- MiniStatuslineDevinfo = { fg = "white", bg = "lightbg" },
-    -- MiniStatuslineFilename = { fg = "white", bg = "NONE" },
-    -- MiniStatuslineFileinfo = { fg = "white", bg = "lightbg" },
-    -- MiniStatuslineInactive = { fg = "grey_fg", bg = "NONE" },
+    StatusLine = { fg = { "base05", "base00", 30 }, bg = "NONE" },
+
+    MiniTablineCurrent = { fg = "base05", bg = "NONE", bold = true, underline = false },
+    MiniTablineVisible = { fg = "base05", bg = "NONE" },
+    MiniTablineHidden = { link = "StatusLine" },
+    MiniTablineModifiedCurrent = { link = "MiniTablineCurrent" },
+    MiniTablineModifiedVisible = { link = "MiniTablineVisible" },
+    MiniTablineModifiedHidden = { link = "MiniTablineHidden" },
     MiniTablineFill = { link = "Normal" },
     MiniTablineTrunc = { link = "MiniTablineHidden" },
+    MiniTablineTabpagesection = { link = "MiniTablineHidden" },
   },
 }
 vim.cmd.colorscheme "dms"
@@ -141,9 +140,48 @@ require("mini.ai").setup {
   n_lines = 500,
 }
 require("mini.surround").setup { mappings = keymaps.surround }
--- require("mini.statusline").setup { use_icons = vim.g.have_nerd_font }
-require("config.utils.statusline").setup()
-require("mini.tabline").setup { use_icons = vim.g.have_nerd_font }
+
+local statusline = require "mini.statusline"
+statusline.setup {
+  use_icons = false, -- Keep file icons in the tabline only.
+  content = {
+    active = function()
+      local mode = statusline.section_mode { trunc_width = 0 }
+      local filetype = statusline.section_fileinfo { trunc_width = math.huge }
+
+      -- Show each attached LSP / available formatter once; fallback LSPs are already included.
+      local tools = {}
+      for _, client in ipairs(vim.lsp.get_clients { bufnr = 0 }) do
+        tools[client.name] = true
+      end
+      local formatters = require("conform").list_formatters_to_run(0)
+      for _, formatter in ipairs(formatters) do
+        tools[formatter.name] = true
+      end
+      local names = vim.tbl_keys(tools)
+      table.sort(names)
+      local info = table.concat(names, " · ")
+
+      return statusline.combine_groups {
+        { hl = "StatusLine", strings = { mode ~= "Normal" and mode or "" } },
+        "%=",
+        "%<",
+        { hl = "StatusLine", strings = { (info:gsub("%%", "%%%%")) } },
+        { hl = "StatusLine", strings = { (filetype:gsub("%%", "%%%%")) } },
+      }
+    end,
+  },
+}
+
+local tabline = require "mini.tabline"
+tabline.setup {
+  show_icons = vim.g.have_nerd_font,
+  tabpage_section = "right",
+  format = function(buf, label)
+    local suffix = vim.bo[buf].modified and " ●" or ""
+    return tabline.default_format(buf, label .. suffix)
+  end,
+}
 
 -- Telescope prompt controls stay here; editor shortcuts are centralized.
 require("telescope").setup {
