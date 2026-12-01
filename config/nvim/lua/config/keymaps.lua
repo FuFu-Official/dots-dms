@@ -154,7 +154,7 @@ local mappings = {
   { "<leader>uu", { "n", "v" }, "global", format.format_and_save, "format and save" },
   { "<leader>uS", { "n", "v" }, "global", "<Cmd>write<CR>", "save only" },
   { "<leader>uA", "n", "global", format.format_project, "format project (cwd)" },
-  { "leader>upu", "n", "global", pack_update, "update plugins (vim.pack)" },
+  { "<leader>upu", "n", "global", pack_update, "update plugins (vim.pack)" },
   -- LSP navigation uses Telescope; <C-t> returns after a definition jump.
   { "grO", "n", "lsp", builtin.lsp_document_symbols, "LSP: document symbols" },
   { "gra", { "n", "x" }, "lsp", vim.lsp.buf.code_action, "LSP: code actions" },
@@ -225,15 +225,7 @@ M.surround = {
   suffix_next = "n", -- Append to an action to target the next surrounding.
 }
 
--- Keep which-key labels beside the prefixes they describe.
-M.groups = {
-  { "<leader>b", group = "Buffers", mode = "n" },
-  { "<leader>f", group = "Find", mode = { "n", "v" } },
-  { "<leader>h", group = "Git", mode = { "n", "v" } },
-  { "<leader>t", group = "Toggle", mode = { "n", "v" } },
-  { "<leader>u", group = "Utils", mode = { "n", "v" } },
-  { "gr", group = "LSP actions", mode = { "n", "x" } },
-}
+M.groups = {}
 
 -- Describe both direct objects and next/previous variants in operator/visual mode.
 local textobject_labels = {

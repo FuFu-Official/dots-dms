@@ -118,7 +118,6 @@ require("which-key").setup {
   icons = { mappings = vim.g.have_nerd_font },
   replace = {
     desc = {
-      -- Match paired parentheses explicitly so <Plug> labels lose both ends.
       { "^<Plug>%((.*)%)$", "%1" },
       { "^<Plug>", "" },
       { "^%+", "" },
@@ -130,7 +129,14 @@ require("which-key").setup {
       { "^:%s*", "" },
     },
   },
-  spec = keymaps.groups,
+  spec = {
+    { "<leader>b", group = "Buffers", mode = "n" },
+    { "<leader>f", group = "Find", mode = { "n", "v" } },
+    { "<leader>h", group = "Git", mode = { "n", "v" } },
+    { "<leader>t", group = "Toggle", mode = { "n", "v" } },
+    { "<leader>u", group = "Utils", mode = { "n", "v" } },
+    { "gr", group = "LSP actions", mode = { "n", "x" } },
+  },
 }
 
 -- Plugin-managed text objects and surround keys are also defined in keymaps.lua.
