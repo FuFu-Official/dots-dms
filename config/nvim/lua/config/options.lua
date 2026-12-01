@@ -65,6 +65,34 @@ vim.diagnostic.config {
   },
 }
 
+-- Treat only the untouched startup buffer as a disposable placeholder.
+-- Defer cleanup so temporary plugin switches can restore it first.
+local startup_group = vim.api.nvim_create_augroup("config-startup-placeholder", { clear = true })
+vim.api.nvim_create_autocmd("VimEnter", {
+  group = startup_group,
+  once = true,
+  callback = function()
+    local buf = vim.api.nvim_get_current_buf()
+    if vim.fn.argc() > 0 or vim.bo[buf].buftype ~= "" or vim.api.nvim_buf_get_name(buf) ~= "" or vim.bo[buf].modified then return end
+    if vim.api.nvim_buf_line_count(buf) ~= 1 or vim.api.nvim_buf_get_lines(buf, 0, 1, false)[1] ~= "" then return end
+
+    local changedtick = vim.api.nvim_buf_get_changedtick(buf)
+    vim.api.nvim_create_autocmd("BufHidden", {
+      group = startup_group,
+      buffer = buf,
+      callback = function()
+        vim.schedule(function()
+          if not vim.api.nvim_buf_is_valid(buf) then return end
+          if vim.bo[buf].buftype ~= "" or vim.api.nvim_buf_get_name(buf) ~= "" or vim.bo[buf].modified then return end
+          -- Even typing and undoing makes this a user-owned scratch buffer.
+          if vim.api.nvim_buf_get_changedtick(buf) ~= changedtick or #vim.fn.win_findbuf(buf) > 0 then return end
+          vim.api.nvim_buf_delete(buf, { force = false })
+        end)
+      end,
+    })
+  end,
+})
+
 -- Restore the last cursor position saved in ShaDa when reopening a file.
 vim.api.nvim_create_autocmd("BufReadPost", {
   desc = "Restore last cursor position",
