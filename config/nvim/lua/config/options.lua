@@ -45,6 +45,16 @@ vim.g.vimtex_compiler_method = "latexmk"
 -- Default to XeLaTeX; project-specific engine directives can override this.
 vim.g.vimtex_compiler_latexmk_engines = { _ = "-xelatex" }
 
+-- Markdown preview
+vim.g.mkdp_auto_start = 0
+vim.g.mkdp_auto_close = 0
+vim.g.mkdp_refresh_slow = 0
+vim.g.mkdp_combine_preview = 1
+vim.g.mkdp_combine_preview_auto_refresh = 1
+vim.g.mkdp_theme = "dark"
+vim.g.mkdp_echo_preview_url = 1
+vim.g.mkdp_browser = "firefox"
+
 -- Diagnostics stay visible without changing while typing.
 vim.diagnostic.config {
   update_in_insert = false,

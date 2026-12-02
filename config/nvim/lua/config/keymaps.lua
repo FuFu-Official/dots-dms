@@ -202,6 +202,13 @@ function M.setup()
     -- Override ftplugin-local method/section motions with Treesitter motions.
     callback = function(event) apply("textobject", event.buf) end,
   })
+  vim.api.nvim_create_autocmd("FileType", {
+    group = vim.api.nvim_create_augroup("config-markdown-keymaps", { clear = true }),
+    pattern = "markdown",
+    callback = function(event)
+      vim.keymap.set("n", "<leader>ll", "<Cmd>MarkdownPreviewToggle<CR>", { buffer = event.buf, desc = "toggle markdown previewer", silent = true })
+    end,
+  })
   vim.api.nvim_create_autocmd("LspAttach", {
     group = vim.api.nvim_create_augroup("config-lsp-keymaps", { clear = true }),
     callback = function(event)

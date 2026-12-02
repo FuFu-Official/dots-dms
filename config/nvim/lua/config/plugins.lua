@@ -20,6 +20,9 @@ vim.api.nvim_create_autocmd("PackChanged", {
       run_build(name, { "make" }, data.path)
     elseif name == "LuaSnip" and vim.fn.has "win32" ~= 1 and vim.fn.executable "make" == 1 then
       run_build(name, { "make", "install_jsregexp" }, data.path)
+    elseif name == "markdown-preview.nvim" then
+      if not data.active then vim.cmd.packadd "markdown-preview.nvim" end
+      vim.fn["mkdp#util#install"]()
     elseif name == "nvim-treesitter" then
       if not data.active then vim.cmd.packadd "nvim-treesitter" end
       vim.cmd "TSUpdate"
@@ -63,6 +66,7 @@ local plugins = {
   "https://github.com/WhoIsSethDaniel/mason-tool-installer.nvim",
   "https://github.com/stevearc/conform.nvim",
   "https://github.com/lervag/vimtex",
+  "https://github.com/iamcco/markdown-preview.nvim",
   "https://github.com/L3MON4D3/LuaSnip",
   "https://github.com/rafamadriz/friendly-snippets",
 

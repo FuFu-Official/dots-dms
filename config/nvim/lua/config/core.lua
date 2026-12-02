@@ -15,6 +15,7 @@ require("conform").setup {
     cpp = { "clang_format" },
     lua = { "stylua" },
     python = { "black", "isort" },
+    markdown = { "prettier" },
   },
 }
 
