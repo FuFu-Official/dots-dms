@@ -99,12 +99,11 @@ local servers = {
   pyright = {},
   fish_lsp = {},
   stylua = {}, -- StyLua also provides an LSP for Lua formatting.
+  -- Special Lua Config, as recommended by neovim help docs
   lua_ls = {
     on_init = function(client)
-      -- Keep formatting with StyLua instead of lua_ls.
+      -- Disable formatting (formatting is done by stylua)
       client.server_capabilities.documentFormattingProvider = false
-
-      -- Respect a project's own Lua settings outside the Neovim config directory.
       if client.workspace_folders then
         local path = client.workspace_folders[1].name
         if path ~= vim.fn.stdpath "config" and (vim.uv.fs_stat(path .. "/.luarc.json") or vim.uv.fs_stat(path .. "/.luarc.jsonc")) then return end
@@ -118,14 +117,19 @@ local servers = {
         },
         workspace = {
           checkThirdParty = false,
-          -- Include Neovim/plugin APIs. This is convenient but can slow Lua analysis.
+          -- this is a lot slower and will cause issues when working on your own configuration.
+          --  See https://github.com/neovim/nvim-lspconfig/issues/3189
           library = vim.api.nvim_get_runtime_file("", true),
         },
       })
     end,
-    settings = { Lua = { format = { enable = false } } },
+    ---@type lspconfig.settings.lua_ls
+    settings = {
+      Lua = {
+        format = { enable = false },
+      },
+    },
   },
-  texlab = {},
 }
 
 local formatters = {

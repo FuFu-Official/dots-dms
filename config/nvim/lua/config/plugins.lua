@@ -113,6 +113,48 @@ require("todo-comments").setup { signs = false }
 require("gitsigns").setup { on_attach = keymaps.git_attach }
 require("outline").setup {}
 
+-- Mini manages expression mappings and operator behavior itself.
+local ai = require "mini.ai"
+ai.setup {
+  -- Avoid conflicts with the built-in incremental selection mappings on Neovim>=0.12 (see `:help treesitter-incremental-selection`)
+  mappings = {
+    around_next = "aN",
+    inside_next = "iN",
+  },
+  -- Add functions (m), classes (c), blocks, and buffers; arguments use Mini's built-in spec.
+  custom_textobjects = {
+    o = ai.gen_spec.treesitter {
+      a = { "@block.outer", "@conditional.outer", "@loop.outer" },
+      i = { "@block.inner", "@conditional.inner", "@loop.inner" },
+    },
+    m = ai.gen_spec.treesitter { a = "@function.outer", i = "@function.inner" },
+    c = ai.gen_spec.treesitter { a = "@class.outer", i = "@class.inner" },
+    g = require("mini.extra").gen_ai_spec.buffer(),
+  },
+  n_lines = 500,
+}
+
+local gen_ai_keymaps_spec = function()
+  local groups = { mode = { "o", "x" } }
+  local labels = {
+    a = "argument",
+    c = "class",
+    m = "function definition",
+    g = "entire buffer",
+    o = "block / conditional / loop",
+  }
+  for _, name in ipairs { "around", "inside", "around_next", "inside_next", "around_last", "inside_last" } do
+    local prefix = ai.config.mappings[name]
+    if prefix ~= "" then
+      groups[#groups + 1] = { prefix, group = name:gsub("_", " ") }
+      for id, description in pairs(labels) do
+        groups[#groups + 1] = { prefix .. id, desc = description }
+      end
+    end
+  end
+  return groups
+end
+
 require("which-key").setup {
   delay = 0,
   icons = { mappings = vim.g.have_nerd_font },
@@ -136,16 +178,18 @@ require("which-key").setup {
     { "<leader>t", group = "Toggle", mode = { "n", "v" } },
     { "<leader>u", group = "Utils", mode = { "n", "v" } },
     { "gr", group = "LSP actions", mode = { "n", "x" } },
+    -- Describe Mini's objects without creating extra keymaps.
+    gen_ai_keymaps_spec(),
   },
 }
 
--- Plugin-managed text objects and surround keys are also defined in keymaps.lua.
-require("mini.ai").setup {
-  mappings = keymaps.textobjects,
-  custom_textobjects = keymaps.textobject_specs(),
-  n_lines = 500,
-}
-require("mini.surround").setup { mappings = keymaps.surround }
+-- Add/delete/replace surroundings (brackets, quotes, etc.)
+--
+-- - saiw) - [S]urround [A]dd [I]nner [W]ord [)]Paren
+-- - sd'   - [S]urround [D]elete [']quotes
+-- - sr)'  - [S]urround [R]eplace [)] [']
+-- see `https://github.com/nvim-mini/mini.nvim/blob/main/readmes/mini-surround.md`
+require("mini.surround").setup {}
 
 local statusline = require "mini.statusline"
 statusline.setup {

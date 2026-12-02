@@ -1,5 +1,5 @@
--- All editor shortcuts live here, including buffer-local Git/LSP bindings.
--- Completion and picker prompt controls stay with their plugins.
+-- Explicit editor mappings live here, including buffer-local Git/LSP bindings.
+-- Plugin-managed mappings and UI hints stay with their setup in plugins.lua.
 local M = {}
 local builtin = require "telescope.builtin"
 local gitsigns = require "gitsigns"
@@ -184,64 +184,6 @@ local mappings = {
   { "]c", "n", "git", next_git_change, "Git: jump to next change" },
   { "ih", { "o", "x" }, "git", gitsigns.select_hunk, "Git hunk text object" },
 }
-
--- Mini manages expression mappings and operator behavior itself.
--- Keep its key choices here too; an empty string disables a mapping.
--- Entries are ordered by their assigned keys, matching the table above.
-M.textobjects = {
-  around = "a", -- Around a text object, including delimiters.
-  around_next = "aN", -- Keep Neovim's an/in node selection and bracket objects.
-  around_last = "aL", -- Uppercase also avoids Neovim's newer al/il objects.
-  goto_left = "g[", -- Move to the left edge of a text object.
-  goto_right = "g]", -- Move to the right edge of a text object.
-  inside = "i", -- Inside a text object, excluding delimiters.
-  inside_next = "iN", -- Inside the next matching text object.
-  inside_last = "iL", -- Inside the previous matching text object.
-}
-
--- Add functions (m), classes (c), blocks, and buffers; arguments use Mini's built-in spec.
-function M.textobject_specs()
-  local ai = require "mini.ai"
-  return {
-    o = ai.gen_spec.treesitter {
-      a = block_captures,
-      i = { "@block.inner", "@conditional.inner", "@loop.inner" },
-    },
-    m = ai.gen_spec.treesitter { a = "@function.outer", i = "@function.inner" },
-    c = ai.gen_spec.treesitter { a = "@class.outer", i = "@class.inner" },
-    g = require("mini.extra").gen_ai_spec.buffer(),
-  }
-end
-
--- Surroundings include quotes, brackets, tags, and function calls.
-M.surround = {
-  add = "sa",
-  delete = "sd",
-  find = "sf", -- Find the surrounding to the right.
-  find_left = "sF", -- Find the surrounding to the left.
-  highlight = "sh",
-  replace = "sr",
-  suffix_last = "l", -- Append to an action to target the previous surrounding.
-  suffix_next = "n", -- Append to an action to target the next surrounding.
-}
-
-M.groups = {}
-
--- Describe both direct objects and next/previous variants in operator/visual mode.
-local textobject_labels = {
-  a = "argument",
-  c = "class",
-  m = "function definition",
-  g = "entire buffer",
-  o = "block / conditional / loop",
-}
-for _, name in ipairs { "around", "inside", "around_next", "inside_next", "around_last", "inside_last" } do
-  local prefix = M.textobjects[name]
-  M.groups[#M.groups + 1] = { prefix, group = name:gsub("_", " "), mode = { "o", "x" } }
-  for id, description in pairs(textobject_labels) do
-    M.groups[#M.groups + 1] = { prefix .. id, desc = description, mode = { "o", "x" } }
-  end
-end
 
 local function apply(scope, bufnr)
   for _, mapping in ipairs(mappings) do

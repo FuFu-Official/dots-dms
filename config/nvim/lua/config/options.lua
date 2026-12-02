@@ -69,6 +69,7 @@ vim.diagnostic.config {
 -- Defer cleanup so temporary plugin switches can restore it first.
 local startup_group = vim.api.nvim_create_augroup("config-startup-placeholder", { clear = true })
 vim.api.nvim_create_autocmd("VimEnter", {
+  desc = "Treat the untouched startup buffer as a disposable placeholder",
   group = startup_group,
   once = true,
   callback = function()
