@@ -43,6 +43,7 @@ local plugins = {
   "https://github.com/folke/tokyonight.nvim",
   "https://github.com/rose-pine/neovim",
   "https://github.com/duxlabs-dev/base46",
+  "https://github.com/shaunsingh/nord.nvim",
 
   -- Interface, navigation, and editing helpers.
   "https://github.com/mikesmithgh/kitty-scrollback.nvim",
@@ -108,6 +109,7 @@ require("base46").setup {
     MiniTablineTabpagesection = { link = "MiniTablineHidden" },
   },
 }
+vim.g.nord_disable_background = true
 vim.cmd.colorscheme "dms"
 
 require("neo-tree").setup {}
