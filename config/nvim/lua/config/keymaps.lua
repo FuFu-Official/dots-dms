@@ -114,6 +114,7 @@ local mappings = {
   { "<leader>bi", "n", "global", delete_invisible_buffers, "delete invisible buffers" },
   { "<leader>bo", "n", "global", delete_other_buffers, "delete other buffers" },
   -- Find
+  { "<leader><leader>", "n", "global", builtin.builtin, "telescope selections" },
   { "<leader>f,", "n", "global", grep_open_files, "grep in open files" },
   { "<leader>f/", "n", "global", grep_buffer, "grep in current buffer" },
   { "<leader>fb", "n", "global", builtin.buffers, "buffers" },
