@@ -1,10 +1,22 @@
 local function format_buffer() require("conform").format { async = true } end
 
 local function format_and_save()
+  local bufnr = vim.api.nvim_get_current_buf()
   -- Finish formatting before writing, so the saved file contains the edits.
-  require("conform").format({ async = false, timeout_ms = 3000 }, function(err)
-    if err then return end
-    vim.cmd "write"
+  require("conform").format({ bufnr = bufnr, async = false, timeout_ms = 3000, quiet = true }, function(err, did_edit)
+    if err then
+      vim.notify("format_and_save: " .. err, vim.log.levels.ERROR)
+      return
+    end
+    if not vim.api.nvim_buf_is_loaded(bufnr) then
+      vim.notify("format_and_save: buffer is not loaded", vim.log.levels.ERROR)
+      return
+    end
+    vim.api.nvim_buf_call(bufnr, function()
+      vim.cmd "write"
+      if did_edit then vim.cmd "GuessIndent context silent" end
+    end)
+    vim.notify("format_and_save: buffer formatted and saved (reguess indent)", vim.log.levels.INFO)
   end)
 end
 

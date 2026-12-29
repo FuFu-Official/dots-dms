@@ -7,6 +7,10 @@ vim.g.maplocalleader = " "
 -- Set this to false if the terminal font has no Nerd Font icons.
 vim.g.have_nerd_font = true
 
+vim.o.expandtab = true
+vim.o.shiftwidth = 4
+vim.o.softtabstop = -1
+
 -- Show absolute line numbers and relative distances for motions.
 vim.o.number = true
 vim.o.relativenumber = true
