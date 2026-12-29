@@ -94,18 +94,17 @@ require("catppuccin").setup { flavour = "mocha", transparent_background = true, 
 require("rose-pine").setup { variant = "moon", styles = { transparency = true } }
 require("base46").setup {
   transparency = true,
-  -- Derive quiet UI tones from the editor's text/background, not syntax accents.
+  -- Let mini.tabline use Neovim's TabLine -> TabLineFill defaults.
+  integrations = { tbline = false, ["mini-tabline"] = false },
   hl_override = {
     StatusLine = { fg = { "base05", "base00", 30 }, bg = "NONE" },
-
-    MiniTablineCurrent = { fg = "base05", bg = "NONE", bold = true, underline = false },
-    MiniTablineVisible = { fg = "base05", bg = "NONE" },
-    MiniTablineHidden = { link = "StatusLine" },
+    TabLineFill = { link = "StatusLine" },
+    MiniTablineCurrent = { fg = "base05", bold = true },
+    MiniTablineVisible = { fg = "base05" },
+    -- The ● suffix already marks modified buffers.
     MiniTablineModifiedCurrent = { link = "MiniTablineCurrent" },
     MiniTablineModifiedVisible = { link = "MiniTablineVisible" },
     MiniTablineModifiedHidden = { link = "MiniTablineHidden" },
-    MiniTablineFill = { link = "Normal" },
-    MiniTablineTrunc = { link = "MiniTablineHidden" },
     MiniTablineTabpagesection = { link = "MiniTablineHidden" },
   },
 }
@@ -197,6 +196,22 @@ require("which-key").setup {
 -- see `https://github.com/nvim-mini/mini.nvim/blob/main/readmes/mini-surround.md`
 require("mini.surround").setup {}
 
+-- Ask Kitty for its actual italic face. Ordinary italics need not be cursive.
+local mode_hl = "StatusLine"
+if vim.tty and vim.env.TERM == "xterm-kitty" and #vim.api.nvim_list_uis() > 0 then
+  vim.tty.query("kitty-query-italic_font", function(_, _, font)
+    if font ~= "MapleMono-NF-CN-Italic" then return end
+    mode_hl = "Italic"
+
+    local function style_current_tab()
+      if vim.g.colors_name ~= "dms" then return end
+      vim.api.nvim_set_hl(0, "MiniTablineCurrent", { update = true, bold = false, italic = true })
+    end
+    style_current_tab()
+    vim.api.nvim_create_autocmd("ColorScheme", { callback = style_current_tab })
+  end)
+end
+
 local statusline = require "mini.statusline"
 statusline.setup {
   use_icons = false, -- Keep file icons in the tabline only.
@@ -219,9 +234,8 @@ statusline.setup {
       local info = table.concat(names, " · ")
 
       return statusline.combine_groups {
-        { hl = "StatusLine", strings = { mode ~= "Normal" and mode or "" } },
-        "%=",
-        "%<",
+        { hl = mode_hl, strings = { mode ~= "Normal" and mode or "" } },
+        "%*%=%<",
         { hl = "StatusLine", strings = { (info:gsub("%%", "%%%%")) } },
         { hl = "StatusLine", strings = { (filetype:gsub("%%", "%%%%")) } },
       }

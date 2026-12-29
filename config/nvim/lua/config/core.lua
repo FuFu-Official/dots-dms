@@ -184,9 +184,29 @@ local parsers = {
 }
 treesitter.install(parsers)
 
+local treesitter_group = vim.api.nvim_create_augroup("config-treesitter", { clear = true })
+local max_treesitter_size = 5 * 1024 * 1024 -- 5 MiB
+
+local function use_manual_folds()
+  vim.opt_local.foldmethod = "manual"
+  vim.opt_local.foldexpr = "0"
+end
+
+vim.api.nvim_create_autocmd("BufReadPre", {
+  group = treesitter_group,
+  desc = "Skip Treesitter for large files",
+  callback = function(event)
+    local stat = vim.uv.fs_stat(event.match)
+    local large = stat ~= nil and stat.size > max_treesitter_size
+    vim.b[event.buf].large_file = large
+    -- An inherited fold expression can start parsing before FileType fires.
+    if large then use_manual_folds() end
+  end,
+})
+
 local function attach_parser(bufnr, language)
-  -- Installation is asynchronous: the buffer may have closed or changed filetype.
-  if not vim.api.nvim_buf_is_valid(bufnr) then return end
+  -- Installation is asynchronous: the buffer may have been unloaded or re-read.
+  if not vim.api.nvim_buf_is_loaded(bufnr) or vim.b[bufnr].large_file then return end
   if vim.treesitter.language.get_lang(vim.bo[bufnr].filetype) ~= language then return end
 
   -- Unknown filetypes may have no parser; keep their normal syntax highlighting.
@@ -194,12 +214,16 @@ local function attach_parser(bufnr, language)
   if not ok or not loaded then return end
   vim.treesitter.start(bufnr, language)
 
-  -- Use Treesitter folds; options.lua keeps them open by default.
-  -- Keep folds open by default, including the first file and newly opened buffers.
-  vim.opt.foldlevel = 99
-  vim.opt.foldlevelstart = 99
-  vim.wo.foldexpr = "v:lua.vim.treesitter.foldexpr()"
-  vim.wo.foldmethod = "expr"
+  -- Only enable folds where the parser provides them, and keep them open initially.
+  if vim.treesitter.query.get(language, "folds") then
+    vim.o.foldlevelstart = 99
+    for _, win in ipairs(vim.fn.win_findbuf(bufnr)) do
+      local opts = vim.wo[win][0]
+      opts.foldlevel = 99
+      opts.foldexpr = "v:lua.vim.treesitter.foldexpr()"
+      opts.foldmethod = "expr"
+    end
+  end
 
   -- Use Treesitter indentation only when an indent query exists for this language.
   if vim.treesitter.query.get(language, "indents") then vim.bo[bufnr].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()" end
@@ -207,8 +231,15 @@ end
 
 local available_parsers = treesitter.get_available()
 vim.api.nvim_create_autocmd("FileType", {
-  group = vim.api.nvim_create_augroup("config-treesitter", { clear = true }),
+  group = treesitter_group,
   callback = function(event)
+    if vim.b[event.buf].large_file then
+      -- Built-in ftplugins can re-enable Treesitter highlighting or folds after BufReadPre.
+      vim.treesitter.stop(event.buf)
+      use_manual_folds()
+      return
+    end
+
     local language = vim.treesitter.language.get_lang(event.match)
     -- Leave LaTeX highlighting and indentation to VimTeX.
     if not language or language == "latex" then return end
